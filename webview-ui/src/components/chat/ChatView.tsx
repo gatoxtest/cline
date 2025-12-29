@@ -431,6 +431,7 @@ const ChatView = ({ isHidden, showAnnouncement, hideAnnouncement, showHistoryVie
 			<footer className="bg-(--vscode-sidebar-background)" style={{ gridRow: "2" }}>
 				<AutoApproveBar />
 				<QueuedMessages
+					onClearAll={() => chatState.setMessageQueue([])}
 					onRemove={(index) => chatState.setMessageQueue((prev) => prev.filter((_, i) => i !== index))}
 					onUpdate={(index, newText) => {
 						chatState.setMessageQueue((prev) => prev.map((msg, i) => (i === index ? { ...msg, text: newText } : msg)))

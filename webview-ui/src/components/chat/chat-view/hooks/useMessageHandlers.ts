@@ -46,6 +46,11 @@ export function useMessageHandlers(messages: ClineMessage[], chatState: ChatStat
 			if (hasContent) {
 				// If sending is disabled and this is not from the queue, add to queue
 				if (sendingDisabled && !fromQueue) {
+					// Check queue size limit (max 5 messages)
+					if (messageQueue.length >= 5) {
+						// Queue is full, don't add and keep input so user doesn't lose their message
+						return
+					}
 					// Generate a unique ID using timestamp + random component
 					const messageId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
 					setMessageQueue((prev) => [...prev, { id: messageId, text: messageToSend, images, files }])

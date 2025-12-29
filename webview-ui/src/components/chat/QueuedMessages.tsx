@@ -1,13 +1,16 @@
 import { QueuedMessage } from "@shared/ExtensionMessage"
 import React, { useState } from "react"
 
+const MAX_QUEUE_SIZE = 5
+
 interface QueuedMessagesProps {
 	queue: QueuedMessage[]
 	onRemove: (index: number) => void
 	onUpdate: (index: number, newText: string) => void
+	onClearAll: () => void
 }
 
-const QueuedMessages: React.FC<QueuedMessagesProps> = ({ queue, onRemove, onUpdate }) => {
+const QueuedMessages: React.FC<QueuedMessagesProps> = ({ queue, onRemove, onUpdate, onClearAll }) => {
 	const [editingStates, setEditingStates] = useState<Record<string, { isEditing: boolean; value: string }>>({})
 
 	console.log("[QueuedMessages] Component rendered:", {
@@ -51,7 +54,19 @@ const QueuedMessages: React.FC<QueuedMessagesProps> = ({ queue, onRemove, onUpda
 
 	return (
 		<div className="px-[15px] py-[10px] pr-[6px]" data-testid="queued-messages">
-			<div className="text-[var(--vscode-descriptionForeground)] text-sm mb-2 font-medium">Queued Messages</div>
+			<div className="flex items-center justify-between mb-2">
+				<div className="text-[var(--vscode-descriptionForeground)] text-sm font-medium">
+					Queued Messages ({queue.length}/{MAX_QUEUE_SIZE})
+				</div>
+				<button
+					aria-label="Clear all queued messages"
+					className="flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium bg-[var(--vscode-button-secondaryBackground)] text-[var(--vscode-button-secondaryForeground)] hover:bg-[var(--vscode-button-secondaryHoverBackground)] transition-colors"
+					onClick={onClearAll}
+					title="Clear all queued messages">
+					<span className="codicon codicon-clear-all text-sm" />
+					<span>Clear All</span>
+				</button>
+			</div>
 			<div className="flex flex-col gap-2 max-h-[300px] overflow-y-auto pr-2">
 				{queue.map((message, index) => {
 					const editState = getEditState(message.id, message.text)
