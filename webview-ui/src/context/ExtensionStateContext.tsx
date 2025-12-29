@@ -320,15 +320,64 @@ export const ExtensionStateContextProvider: React.FC<{
 					try {
 						const stateData = JSON.parse(response.stateJson) as ExtensionState
 						setState((prevState) => {
+							// DEBUG: Log state update details
+							const incomingMsgCount = stateData.clineMessages?.length ?? 0
+							const prevMsgCount = prevState.clineMessages?.length ?? 0
+							const incomingTaskId = stateData.currentTaskItem?.id
+							const prevTaskId = prevState.currentTaskItem?.id
+							const taskIdMatch = incomingTaskId === prevTaskId
+							const incomingMode = stateData.mode
+							const prevMode = prevState.mode
+
+							console.log("[STATE_UPDATE] ========================================")
+							console.log("[STATE_UPDATE] Mode change:", prevMode, "->", incomingMode)
+							console.log(
+								"[STATE_UPDATE] Task IDs match:",
+								taskIdMatch,
+								"(incoming:",
+								incomingTaskId,
+								"prev:",
+								prevTaskId,
+								")",
+							)
+							console.log("[STATE_UPDATE] Message counts - incoming:", incomingMsgCount, "prev:", prevMsgCount)
+
 							// Versioning logic for autoApprovalSettings
 							const incomingVersion = stateData.autoApprovalSettings?.version ?? 1
 							const currentVersion = prevState.autoApprovalSettings?.version ?? 1
 							const shouldUpdateAutoApproval = incomingVersion > currentVersion
-							// HACK: Preserve clineMessages if currentTaskItem is the same
-							if (stateData.currentTaskItem?.id === prevState.currentTaskItem?.id) {
-								stateData.clineMessages = stateData.clineMessages?.length
-									? stateData.clineMessages
-									: prevState.clineMessages
+							// HACK: Preserve clineMessages to avoid losing conversation history
+							// Cases where we preserve prev messages:
+							// 1. Same task ID and prev has more messages
+							// 2. Incoming task ID is undefined (task being cleared) but prev has messages
+							// 3. Different task ID but incoming has 0 messages (transient state)
+							const incomingCount = stateData.clineMessages?.length ?? 0
+							const prevCount = prevState.clineMessages?.length ?? 0
+							const sameTaskId = stateData.currentTaskItem?.id === prevState.currentTaskItem?.id
+							const incomingTaskUndefined = stateData.currentTaskItem?.id === undefined
+							const shouldPreservePrev =
+								(sameTaskId && prevCount > incomingCount) ||
+								(incomingTaskUndefined && prevCount > 0) ||
+								(!sameTaskId && incomingCount === 0 && prevCount > 0)
+
+							if (shouldPreservePrev) {
+								stateData.clineMessages = prevState.clineMessages
+								// Also preserve the task item if incoming is undefined
+								if (incomingTaskUndefined && prevState.currentTaskItem) {
+									stateData.currentTaskItem = prevState.currentTaskItem
+								}
+								console.log(
+									"[STATE_UPDATE] Preserving prev messages (",
+									prevCount,
+									") - reason:",
+									sameTaskId
+										? "same task, more msgs"
+										: incomingTaskUndefined
+											? "incoming task undefined"
+											: "different task but incoming empty",
+								)
+							} else {
+								console.log("[STATE_UPDATE] Using incoming messages (", incomingCount, ")")
 							}
 
 							const newState = {
@@ -337,6 +386,9 @@ export const ExtensionStateContextProvider: React.FC<{
 									? stateData.autoApprovalSettings
 									: prevState.autoApprovalSettings,
 							}
+
+							console.log("[STATE_UPDATE] Final message count:", newState.clineMessages?.length ?? 0)
+							console.log("[STATE_UPDATE] ========================================")
 
 							// Update welcome screen state based on API configuration if welcome view not in progress
 							if (!newState.welcomeViewCompleted && !showWelcome) {

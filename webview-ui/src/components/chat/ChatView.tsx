@@ -103,6 +103,9 @@ const ChatView = ({ isHidden, showAnnouncement, hideAnnouncement, showHistoryVie
 		expandedRows,
 		setExpandedRows,
 		textAreaRef,
+		messageQueue,
+		setMessageQueue,
+		clineAsk,
 	} = chatState
 
 	// Processing lock to prevent race conditions in queue processing
@@ -314,21 +317,10 @@ const ChatView = ({ isHidden, showAnnouncement, hideAnnouncement, showHistoryVie
 
 	// Queue processing effect - processes queued messages when sending becomes enabled
 	useEffect(() => {
-		const { messageQueue, setMessageQueue, clineAsk } = chatState
-
 		// Early return if conditions aren't met
 		// Don't process queue if there's an API error (clineAsk === "api_req_failed")
 		// Don't process if already processing (prevents race condition)
 		if (sendingDisabled || messageQueue.length === 0 || clineAsk === "api_req_failed" || isProcessingQueueRef.current) {
-			console.log("[ChatView] Queue processing skipped:", {
-				reason: sendingDisabled
-					? "sendingDisabled is true"
-					: messageQueue.length === 0
-						? "queue is empty"
-						: isProcessingQueueRef.current
-							? "already processing"
-							: "API error state",
-			})
 			return
 		}
 
@@ -361,7 +353,7 @@ const ChatView = ({ isHidden, showAnnouncement, hideAnnouncement, showHistoryVie
 		}
 
 		processMessage()
-	}, [sendingDisabled, chatState, messageHandlers])
+	}, [sendingDisabled, messageQueue, clineAsk, setMessageQueue, messageHandlers])
 
 	const visibleMessages = useMemo(() => {
 		return filterVisibleMessages(modifiedMessages)

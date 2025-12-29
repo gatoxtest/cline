@@ -38,6 +38,9 @@ export function useChatState(messages: ClineMessage[]): ChatState {
 		setExpandedRows({})
 	}, [])
 
+	// Track previous task timestamp to detect genuinely new tasks
+	const prevTaskTsRef = useRef<number | undefined>(undefined)
+
 	// Reset state when starting new conversation
 	const resetState = useCallback(() => {
 		setInputValue("")
@@ -52,9 +55,22 @@ export function useChatState(messages: ClineMessage[]): ChatState {
 		setIsTextAreaFocused(isFocused)
 	}, [])
 
-	// Clear message queue when task changes (new task started)
+	// Clear message queue only when a genuinely NEW task is started
+	// (not on mode switches or other state updates that preserve the same task)
 	useEffect(() => {
-		setMessageQueue([])
+		const currentTaskTs = task?.ts
+		const prevTaskTs = prevTaskTsRef.current
+
+		// Only clear queue if:
+		// 1. We had a previous task (prevTaskTs exists)
+		// 2. The current task is different (different timestamp = different task)
+		// This prevents clearing on initial mount or mode switches
+		if (prevTaskTs !== undefined && currentTaskTs !== undefined && prevTaskTs !== currentTaskTs) {
+			setMessageQueue([])
+		}
+
+		// Update ref for next comparison
+		prevTaskTsRef.current = currentTaskTs
 	}, [task?.ts])
 
 	return {
