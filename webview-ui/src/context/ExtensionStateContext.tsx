@@ -329,18 +329,23 @@ export const ExtensionStateContextProvider: React.FC<{
 							const incomingMode = stateData.mode
 							const prevMode = prevState.mode
 
-							console.log("[STATE_UPDATE] ========================================")
-							console.log("[STATE_UPDATE] Mode change:", prevMode, "->", incomingMode)
+							console.log("[CANCEL_FLOW] ============= STATE UPDATE RECEIVED =============")
+							console.log("[CANCEL_FLOW] [STATE_UPDATE] Mode change:", prevMode, "->", incomingMode)
 							console.log(
-								"[STATE_UPDATE] Task IDs match:",
-								taskIdMatch,
-								"(incoming:",
-								incomingTaskId,
+								"[CANCEL_FLOW] [STATE_UPDATE] Task IDs:",
+								"incoming:",
+								incomingTaskId ?? "undefined",
 								"prev:",
-								prevTaskId,
-								")",
+								prevTaskId ?? "undefined",
+								"match:",
+								taskIdMatch,
 							)
-							console.log("[STATE_UPDATE] Message counts - incoming:", incomingMsgCount, "prev:", prevMsgCount)
+							console.log(
+								"[CANCEL_FLOW] [STATE_UPDATE] Message counts - incoming:",
+								incomingMsgCount,
+								"prev:",
+								prevMsgCount,
+							)
 
 							// Versioning logic for autoApprovalSettings
 							const incomingVersion = stateData.autoApprovalSettings?.version ?? 1
@@ -348,36 +353,54 @@ export const ExtensionStateContextProvider: React.FC<{
 							const shouldUpdateAutoApproval = incomingVersion > currentVersion
 							// HACK: Preserve clineMessages to avoid losing conversation history
 							// Cases where we preserve prev messages:
-							// 1. Same task ID and prev has more messages
-							// 2. Incoming task ID is undefined (task being cleared) but prev has messages
+							// 1. Same task ID (both defined) and prev has more messages
+							// 2. Incoming task is undefined but prev task exists (transient cancel state)
 							// 3. Different task ID but incoming has 0 messages (transient state)
 							const incomingCount = stateData.clineMessages?.length ?? 0
 							const prevCount = prevState.clineMessages?.length ?? 0
-							const sameTaskId = stateData.currentTaskItem?.id === prevState.currentTaskItem?.id
-							const incomingTaskUndefined = stateData.currentTaskItem?.id === undefined
-							const shouldPreservePrev =
-								(sameTaskId && prevCount > incomingCount) ||
-								(incomingTaskUndefined && prevCount > 0) ||
-								(!sameTaskId && incomingCount === 0 && prevCount > 0)
+							// Reuse incomingTaskId and prevTaskId from debug section above
+							const sameTaskId = incomingTaskId === prevTaskId
+							const bothTasksUndefined = incomingTaskId === undefined && prevTaskId === undefined
+							const incomingTaskUndefined = incomingTaskId === undefined
+							const prevTaskExists = prevTaskId !== undefined
+
+							// Evaluate each condition separately for detailed logging
+							// Condition 1: Don't preserve if incoming is 0 (intentional clear, not transient state)
+							const condition1 = sameTaskId && !bothTasksUndefined && prevCount > incomingCount && incomingCount > 0
+							const condition2 = incomingTaskUndefined && prevTaskExists && prevCount > 0
+							const condition3 = !sameTaskId && incomingCount === 0 && prevCount > 0
+							const shouldPreservePrev = condition1 || condition2 || condition3
+
+							console.log("[CANCEL_FLOW] [STATE_UPDATE] Preservation check:", {
+								incomingTaskId,
+								prevTaskId,
+								sameTaskId,
+								bothTasksUndefined,
+								incomingTaskUndefined,
+								prevTaskExists,
+								prevCount,
+								incomingCount,
+								condition1_sameTaskMorePrev: condition1,
+								condition2_cancelTransition: condition2,
+								condition3_taskSwitchEmpty: condition3,
+								shouldPreservePrev,
+							})
 
 							if (shouldPreservePrev) {
 								stateData.clineMessages = prevState.clineMessages
-								// Also preserve the task item if incoming is undefined
-								if (incomingTaskUndefined && prevState.currentTaskItem) {
-									stateData.currentTaskItem = prevState.currentTaskItem
-								}
-								console.log(
-									"[STATE_UPDATE] Preserving prev messages (",
-									prevCount,
-									") - reason:",
-									sameTaskId
-										? "same task, more msgs"
-										: incomingTaskUndefined
-											? "incoming task undefined"
-											: "different task but incoming empty",
-								)
+								// NOTE: We do NOT preserve currentTaskItem here to allow cancel to work
+								// When user cancels, backend sends currentTaskItem: undefined intentionally
+								// Preserving it would make cancel appear stuck
+								const reason = condition1
+									? "condition1: same task, more prev messages (mode switch)"
+									: condition2
+										? "condition2: cancel transition (incoming undefined, prev exists)"
+										: "condition3: task switch with empty incoming"
+								console.log(`[CANCEL_FLOW] [STATE_UPDATE] ✓ PRESERVING prev messages (${prevCount}) - ${reason}`)
 							} else {
-								console.log("[STATE_UPDATE] Using incoming messages (", incomingCount, ")")
+								console.log(
+									`[CANCEL_FLOW] [STATE_UPDATE] ✗ NOT preserving, using incoming messages (${incomingCount})`,
+								)
 							}
 
 							const newState = {

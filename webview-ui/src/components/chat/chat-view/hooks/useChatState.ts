@@ -55,21 +55,27 @@ export function useChatState(messages: ClineMessage[]): ChatState {
 		setIsTextAreaFocused(isFocused)
 	}, [])
 
-	// Clear message queue only when a genuinely NEW task is started
-	// (not on mode switches or other state updates that preserve the same task)
+	// Clear message queue when a NEW task starts
+	// This handles: undefined → Task B, Task A → Task B
+	// Does NOT clear on: Task A → Task A (mode switch), undefined → undefined (no task)
 	useEffect(() => {
 		const currentTaskTs = task?.ts
 		const prevTaskTs = prevTaskTsRef.current
 
-		// Only clear queue if:
-		// 1. We had a previous task (prevTaskTs exists)
-		// 2. The current task is different (different timestamp = different task)
-		// This prevents clearing on initial mount or mode switches
-		if (prevTaskTs !== undefined && currentTaskTs !== undefined && prevTaskTs !== currentTaskTs) {
+		console.log("[CANCEL_FLOW] [useChatState] Task change detected:", {
+			currentTaskTs,
+			prevTaskTs,
+			willClearQueue: currentTaskTs !== undefined && prevTaskTs !== currentTaskTs,
+		})
+
+		// Clear queue if we have a CURRENT task AND it's different from prev
+		// This works for: cancel → new task (undefined → 2000) and direct switch (1000 → 2000)
+		if (currentTaskTs !== undefined && prevTaskTs !== currentTaskTs) {
+			console.log("[CANCEL_FLOW] [useChatState] Clearing message queue due to new task")
 			setMessageQueue([])
 		}
 
-		// Update ref for next comparison
+		// Always update ref to track task changes
 		prevTaskTsRef.current = currentTaskTs
 	}, [task?.ts])
 

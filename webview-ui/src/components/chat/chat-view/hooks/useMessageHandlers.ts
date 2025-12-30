@@ -269,14 +269,22 @@ export function useMessageHandlers(messages: ClineMessage[], chatState: ChatStat
 					break
 
 				case "cancel":
+					console.log("[CANCEL_FLOW] [executeButtonAction] Cancel case triggered")
+					console.log("[CANCEL_FLOW] [executeButtonAction] backgroundCommandRunning:", backgroundCommandRunning)
 					if (backgroundCommandRunning) {
+						console.log("[CANCEL_FLOW] [executeButtonAction] Calling cancelBackgroundCommand RPC")
 						await TaskServiceClient.cancelBackgroundCommand(EmptyRequest.create({}))
+						console.log("[CANCEL_FLOW] [executeButtonAction] cancelBackgroundCommand RPC completed")
 					} else {
 						await TaskServiceClient.cancelTask(EmptyRequest.create({}))
+						console.log("[CANCEL_FLOW] [executeButtonAction] Calling cancelTask RPC")
 					}
+					console.log("[CANCEL_FLOW] [executeButtonAction] cancelTask RPC completed")
 					// Clear any pending state that might interfere with resume
 					setSendingDisabled(false)
+					console.log("[CANCEL_FLOW] [executeButtonAction] Clearing pending state")
 					setEnableButtons(true)
+					console.log("[CANCEL_FLOW] [executeButtonAction] Cancel action complete")
 					break
 
 				case "utility":
