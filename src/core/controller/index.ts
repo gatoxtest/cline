@@ -453,9 +453,10 @@ export class Controller {
 				// 'abandoned' will prevent this cline instance from affecting future cline instance gui. this may happen if its hanging on a streaming request
 				this.task.taskState.abandoned = true
 
-				// Clear message queues after abort to prevent stale messages
-				this.task.messageStateHandler.setClineMessages([])
-				this.task.messageStateHandler.setApiConversationHistory([])
+				// NOTE: We DON'T clear messages here anymore.
+				// The 'abandoned' guard in ask() and say() already prevents stale messages from being added.
+				// Clearing messages here caused a bug where new tasks (not yet saved to disk) would lose
+				// their messages on cancel. The in-memory messages are the source of truth until saved.
 			}
 
 			// Small delay to ensure state manager has persisted the history update
@@ -472,13 +473,26 @@ export class Controller {
 				console.log(`[Controller.cancelTask] Task not found in history: ${error}`)
 			}
 
-			// Only re-initialize if we found a history item, otherwise just clear
+			// Re-initialize from disk if history exists, otherwise keep current task state
 			if (historyItem) {
-				// Re-initialize task to keep it visible in UI with resume button
-				await this.initTask(undefined, undefined, undefined, historyItem, undefined)
-			} else {
-				await this.clearTask()
+				// Task was saved to disk - reload messages from disk and show resume button
+				// DON'T call initTask() here because it calls clearTask() which wipes messages!
+				console.log(`[Controller.cancelTask] Reloading from historyItem without clearing`)
+				try {
+					await this.task.resumeTaskFromHistory()
+					// resumeTaskFromHistory() calls ask("resume_task") which posts state to webview
+					// So we don't need to call postStateToWebview() here
+					return
+				} catch (error) {
+					console.error(`[Controller.cancelTask] Failed to resume from history:`, error)
+					// Fall through to keep current task
+				}
 			}
+
+			// If no historyItem OR resume failed, keep the current task instance with its in-memory messages
+			// This handles the case where user cancels before first message is saved
+			const msgCount = this.task?.messageStateHandler.getClineMessages().length || 0
+			console.log(`[Controller.cancelTask] No historyItem, keeping current task with ${msgCount} messages`)
 
 			await this.postStateToWebview()
 		} finally {
