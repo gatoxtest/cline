@@ -376,13 +376,17 @@ export const ExtensionStateContextProvider: React.FC<{
 						})
 					} catch (error) {
 						console.error("Error parsing state JSON:", error)
+						console.log("[DEBUG] ERR getting state", error)
 					}
 				}
+				console.log('[DEBUG] ended "got subscribed state"')
 			},
 			onError: (error) => {
 				console.error("Error in state subscription:", error)
 			},
-			onComplete: () => {},
+			onComplete: () => {
+				console.log("State subscription completed")
+			},
 		})
 
 		// Subscribe to MCP button clicked events with webview type
@@ -390,12 +394,15 @@ export const ExtensionStateContextProvider: React.FC<{
 			{},
 			{
 				onResponse: () => {
+					console.log("[DEBUG] Received mcpButtonClicked event from gRPC stream")
 					navigateToMcp()
 				},
 				onError: (error) => {
 					console.error("Error in mcpButtonClicked subscription:", error)
 				},
-				onComplete: () => {},
+				onComplete: () => {
+					console.log("mcpButtonClicked subscription completed")
+				},
 			},
 		)
 
@@ -404,13 +411,16 @@ export const ExtensionStateContextProvider: React.FC<{
 			{},
 			{
 				onResponse: () => {
+					console.log("[DEBUG] Received history button clicked event from gRPC stream")
 					// When history button is clicked, navigate to history view
 					navigateToHistory()
 				},
 				onError: (error) => {
 					console.error("Error in history button clicked subscription:", error)
 				},
-				onComplete: () => {},
+				onComplete: () => {
+					console.log("History button clicked subscription completed")
+				},
 			},
 		)
 
@@ -419,6 +429,7 @@ export const ExtensionStateContextProvider: React.FC<{
 			{},
 			{
 				onResponse: () => {
+					console.log("[DEBUG] Received chat button clicked event from gRPC stream")
 					// When chat button is clicked, navigate to chat
 					navigateToChat()
 				},
@@ -432,6 +443,7 @@ export const ExtensionStateContextProvider: React.FC<{
 		// Subscribe to didBecomeVisible events
 		didBecomeVisibleUnsubscribeRef.current = UiServiceClient.subscribeToDidBecomeVisible(EmptyRequest.create({}), {
 			onResponse: () => {
+				console.log("[DEBUG] Received didBecomeVisible event from gRPC stream")
 				window.dispatchEvent(new CustomEvent("focusChatInput"))
 			},
 			onError: (error) => {
@@ -443,6 +455,7 @@ export const ExtensionStateContextProvider: React.FC<{
 		// Subscribe to MCP servers updates
 		mcpServersSubscriptionRef.current = McpServiceClient.subscribeToMcpServers(EmptyRequest.create(), {
 			onResponse: (response) => {
+				console.log("[DEBUG] Received MCP servers update from gRPC stream")
 				if (response.mcpServers) {
 					setMcpServers(convertProtoMcpServersToMcpServers(response.mcpServers))
 				}
