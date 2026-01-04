@@ -13,13 +13,13 @@ interface QueuedMessagesProps {
 const QueuedMessages: React.FC<QueuedMessagesProps> = ({ queue, onRemove, onUpdate, onClearAll }) => {
 	const [editingStates, setEditingStates] = useState<Record<string, { isEditing: boolean; value: string }>>({})
 
-	console.log("[QueuedMessages] Component rendered:", {
-		queueLength: queue.length,
-		queue,
-	})
+	// console.log("[QueuedMessages] Component rendered:", {
+	// 	queueLength: queue.length,
+	// 	queue,
+	// })
 
 	if (queue.length === 0) {
-		console.log("[QueuedMessages] Queue is empty, returning null")
+		// console.log("[QueuedMessages] Queue is empty, returning null")
 		return null
 	}
 

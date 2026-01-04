@@ -1,17 +1,12 @@
 import { sendDidBecomeVisibleEvent } from "@core/controller/ui/subscribeToDidBecomeVisible"
 import { WebviewProvider } from "@core/webview"
-import * as fs from "fs"
-import * as os from "os"
-import * as path from "path"
 import * as vscode from "vscode"
 import { handleGrpcRequest, handleGrpcRequestCancel } from "@/core/controller/grpc-handler"
 import { HostProvider } from "@/hosts/host-provider"
 import { ExtensionRegistryInfo } from "@/registry"
 import type { ExtensionMessage } from "@/shared/ExtensionMessage"
 import { WebviewMessage } from "@/shared/WebviewMessage"
-
-// Debug log file path - write to user's home directory for easy access
-const WEBVIEW_DEBUG_LOG_PATH = path.join(os.homedir(), "cline-webview-debug.log")
+import { debugLog } from "@/utils/debugLogger"
 
 /*
 https://github.com/microsoft/vscode-webview-ui-toolkit-samples/blob/main/default/weather-webview/src/providers/WeatherViewProvider.ts
@@ -180,10 +175,11 @@ export class VscodeWebviewProvider extends WebviewProvider implements vscode.Web
 			}
 			case "webview_debug_log": {
 				if (message.webview_debug_log) {
-					const { level, args, timestamp } = message.webview_debug_log
-					const date = new Date(timestamp).toISOString()
-					const logLine = `[${date}] [${level.toUpperCase()}] ${args.join(" ")}\n`
-					fs.appendFileSync(WEBVIEW_DEBUG_LOG_PATH, logLine)
+					const { level, args } = message.webview_debug_log
+					// Map webview log levels to debug logger levels ("log" -> "info")
+					const mappedLevel = level === "log" ? "info" : level
+					// Use unified debug logger - writes to ~/cline-debug.log
+					debugLog("webview", mappedLevel, ...args)
 				}
 				break
 			}

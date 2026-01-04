@@ -170,25 +170,34 @@ export async function saveApiConversationHistory(taskId: string, apiConversation
 
 export async function getSavedClineMessages(taskId: string): Promise<ClineMessage[]> {
 	const filePath = path.join(await ensureTaskDirectoryExists(taskId), GlobalFileNames.uiMessages)
+	console.log(`[disk.getSavedClineMessages] Reading from: ${filePath}`)
 	if (await fileExistsAtPath(filePath)) {
-		return JSON.parse(await fs.readFile(filePath, "utf8"))
+		const content = await fs.readFile(filePath, "utf8")
+		const messages = JSON.parse(content)
+		console.log(`[disk.getSavedClineMessages] Read ${messages.length} messages from disk for taskId: ${taskId}`)
+		return messages
 	} else {
+		console.log(`[disk.getSavedClineMessages] File not found at ${filePath}, checking old location`)
 		// check old location
 		const oldPath = path.join(await ensureTaskDirectoryExists(taskId), "claude_messages.json")
 		if (await fileExistsAtPath(oldPath)) {
 			const data = JSON.parse(await fs.readFile(oldPath, "utf8"))
+			console.log(`[disk.getSavedClineMessages] Found ${data.length} messages at old location`)
 			await fs.unlink(oldPath) // remove old file
 			return data
 		}
+		console.log(`[disk.getSavedClineMessages] No messages found for taskId: ${taskId}, returning empty array`)
 	}
 	return []
 }
 
 export async function saveClineMessages(taskId: string, uiMessages: ClineMessage[]) {
 	try {
+		console.log(`[disk.saveClineMessages] Saving ${uiMessages.length} messages for taskId: ${taskId}`)
 		const taskDir = await ensureTaskDirectoryExists(taskId)
 		const filePath = path.join(taskDir, GlobalFileNames.uiMessages)
 		await atomicWriteFile(filePath, JSON.stringify(uiMessages))
+		console.log(`[disk.saveClineMessages] Successfully saved to: ${filePath}`)
 	} catch (error) {
 		console.error("Failed to save ui messages:", error)
 	}

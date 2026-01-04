@@ -2,10 +2,10 @@
  * Webview Debug Logger
  *
  * Intercepts console.log/warn/error/debug calls and sends them to the extension
- * which writes them to ~/cline-webview-debug.log
+ * which writes them to ~/cline-debug.log (unified with extension logs)
  *
  * Usage: Import this file early in your app entry point to enable logging.
- * Then use `tail -f ~/cline-webview-debug.log` to watch logs in real-time.
+ * Then use `tail -f ~/cline-debug.log` to watch logs in real-time.
  */
 
 import { PLATFORM_CONFIG } from "../config/platform.config"
@@ -69,7 +69,7 @@ export function enableWebviewDebugLogging() {
 	console.debug = createWrapper("debug")
 
 	// Log that we've enabled debug logging
-	console.log("[WebviewDebugLogger] Debug logging enabled. Logs written to ~/cline-webview-debug.log")
+	console.log("[WebviewDebugLogger] Debug logging enabled. Logs written to ~/cline-debug.log")
 }
 
 /**

@@ -1057,13 +1057,21 @@ export class Task {
 
 	public async resumeTaskFromHistory() {
 		try {
-			await this.clineIgnoreController.initialize()
-		} catch (error) {
-			console.error("Failed to initialize ClineIgnoreController:", error)
-			// Optionally, inform the user or handle the error appropriately
+			console.log(`[Task.resumeTaskFromHistory] Starting resume for taskId: ${this.taskId}`)
+			try {
+				await this.clineIgnoreController.initialize()
+			} catch (error) {
+				console.error("Failed to initialize ClineIgnoreController:", error)
+				// Optionally, inform the user or handle the error appropriately
+			}
+		} catch (outerError) {
+			console.error(`[Task.resumeTaskFromHistory] CRITICAL ERROR at start:`, outerError)
+			throw outerError
 		}
 
+		console.log(`[Task.resumeTaskFromHistory] Loading saved messages from disk for taskId: ${this.taskId}`)
 		const savedClineMessages = await getSavedClineMessages(this.taskId)
+		console.log(`[Task.resumeTaskFromHistory] Loaded ${savedClineMessages.length} UI messages from disk`)
 
 		// Remove any resume messages that may have been added before
 
@@ -1073,6 +1081,7 @@ export class Task {
 		)
 		if (lastRelevantMessageIndex !== -1) {
 			savedClineMessages.splice(lastRelevantMessageIndex + 1)
+			console.log(`[Task.resumeTaskFromHistory] Removed resume messages, now have ${savedClineMessages.length} messages`)
 		}
 
 		// since we don't use api_req_finished anymore, we need to check if the last api_req_started has a cost value, if it doesn't and no cancellation reason to present, then we remove it since it indicates an api request without any partial content streamed
@@ -1082,17 +1091,27 @@ export class Task {
 			const { cost, cancelReason }: ClineApiReqInfo = JSON.parse(lastApiReqStarted.text || "{}")
 			if (cost === undefined && cancelReason === undefined) {
 				savedClineMessages.splice(lastApiReqStartedIndex, 1)
+				console.log(
+					`[Task.resumeTaskFromHistory] Removed empty api_req_started, now have ${savedClineMessages.length} messages`,
+				)
 			}
 		}
 
+		console.log(`[Task.resumeTaskFromHistory] Overwriting clineMessages with ${savedClineMessages.length} messages`)
 		await this.messageStateHandler.overwriteClineMessages(savedClineMessages)
+		console.log(`[Task.resumeTaskFromHistory] Setting clineMessages again (double set for safety)`)
 		this.messageStateHandler.setClineMessages(await getSavedClineMessages(this.taskId))
+		const finalUiCount = this.messageStateHandler.getClineMessages().length
+		console.log(`[Task.resumeTaskFromHistory] Final UI message count in memory: ${finalUiCount}`)
 
 		// Now present the cline messages to the user and ask if they want to resume (NOTE: we ran into a bug before where the apiconversationhistory wouldn't be initialized when opening a old task, and it was because we were waiting for resume)
 		// This is important in case the user deletes messages without resuming the task first
+		console.log(`[Task.resumeTaskFromHistory] Loading API conversation history from disk`)
 		const savedApiConversationHistory = await getSavedApiConversationHistory(this.taskId)
+		console.log(`[Task.resumeTaskFromHistory] Loaded ${savedApiConversationHistory.length} API messages from disk`)
 
 		this.messageStateHandler.setApiConversationHistory(savedApiConversationHistory)
+		console.log(`[Task.resumeTaskFromHistory] Set API conversation history in memory`)
 
 		// load the context history state
 		await ensureTaskDirectoryExists(this.taskId)
