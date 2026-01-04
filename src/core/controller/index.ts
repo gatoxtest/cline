@@ -247,14 +247,7 @@ export class Controller {
 		// when done and catches all errors internally.
 		fetchRemoteConfig(this)
 
-		console.log(
-			`[Controller.initTask] Starting initTask - historyItem: ${historyItem ? historyItem.id : "none"}, task: ${task ? "provided" : "none"}`,
-		)
-		extensionLog.info(`[initTask] Starting - historyItem: ${historyItem ? historyItem.id : "none"}, hasTask: ${!!task}`)
-
 		await this.clearTask() // ensures that an existing task doesn't exist before starting a new one, although this shouldn't be possible since user must clear task before starting a new one
-		console.log(`[Controller.initTask] clearTask() completed`)
-		extensionLog.info(`[initTask] clearTask() completed`)
 
 		const autoApprovalSettings = this.stateManager.getGlobalSettingsKey("autoApprovalSettings")
 		const shellIntegrationTimeout = this.stateManager.getGlobalSettingsKey("shellIntegrationTimeout")
@@ -315,9 +308,6 @@ export class Controller {
 			this.stateManager.setTaskSettingsBatch(taskId, taskSettings)
 		}
 
-		console.log(`[Controller.initTask] Creating new Task instance with taskId: ${taskId}`)
-		extensionLog.info(`[initTask] Creating Task with taskId: ${taskId}, isFromHistory: ${!!historyItem}`)
-
 		this.task = new Task({
 			controller: this,
 			mcpHub: this.mcpHub,
@@ -342,24 +332,11 @@ export class Controller {
 			taskLockAcquired,
 		})
 
-		console.log(`[Controller.initTask] Task instance created, now initializing...`)
-
 		if (historyItem) {
-			console.log(`[Controller.initTask] Calling resumeTaskFromHistory() for taskId: ${taskId}`)
-			extensionLog.info(`[initTask] Calling resumeTaskFromHistory() for taskId: ${taskId}`)
 			await this.task.resumeTaskFromHistory()
-			console.log(`[Controller.initTask] resumeTaskFromHistory() completed`)
-			extensionLog.info(`[initTask] resumeTaskFromHistory() completed`)
 		} else if (task || images || files) {
-			console.log(`[Controller.initTask] Calling startTask() for new task`)
-			extensionLog.info(`[initTask] Calling startTask() for new task`)
 			await this.task.startTask(task, images, files)
-			console.log(`[Controller.initTask] startTask() completed`)
-			extensionLog.info(`[initTask] startTask() completed`)
 		}
-
-		console.log(`[Controller.initTask] initTask completed, returning taskId: ${this.task.taskId}`)
-		extensionLog.info(`[initTask] Completed - taskId: ${this.task.taskId}`)
 
 		return this.task.taskId
 	}
@@ -440,7 +417,6 @@ export class Controller {
 	async cancelTask() {
 		// Prevent duplicate cancellations from spam clicking
 		if (this.cancelInProgress) {
-			console.log(`[Controller.cancelTask] Cancellation already in progress, ignoring duplicate request`)
 			return
 		}
 
@@ -476,7 +452,6 @@ export class Controller {
 			if (this.task) {
 				// 'abandoned' will prevent this cline instance from affecting future cline instance gui. this may happen if its hanging on a streaming request
 				this.task.taskState.abandoned = true
-				extensionLog.info(`[cancelTask] Marked task as abandoned (taskId: ${this.task.taskId})`)
 
 				// NOTE: We DON'T clear messages here anymore.
 				// The 'abandoned' guard in ask() and say() already prevents stale messages from being added.
@@ -492,40 +467,28 @@ export class Controller {
 			try {
 				const result = await this.getTaskWithId(this.task.taskId)
 				historyItem = result.historyItem
-				extensionLog.info(`[cancelTask] Found task in history (taskId: ${this.task.taskId})`)
-			} catch (error) {
+			} catch {
 				// Task not in history yet (new task with no messages); catch the
 				// error to enable the agent to continue making progress.
-				console.log(`[Controller.cancelTask] Task not found in history: ${error}`)
-				extensionLog.warn(`[cancelTask] Task not found in history (taskId: ${this.task.taskId}):`, error)
 			}
 
 			// Re-initialize from disk if history exists, otherwise keep current task state
 			if (historyItem) {
 				// Task was saved to disk - reload messages from disk and show resume button
 				// DON'T call initTask() here because it calls clearTask() which wipes messages!
-				console.log(`[Controller.cancelTask] Reloading from historyItem without clearing`)
-				extensionLog.info(`[cancelTask] Reloading from history without clearing (taskId: ${this.task.taskId})`)
 				try {
 					await this.task.resumeTaskFromHistory()
-					extensionLog.info(`[cancelTask] Successfully resumed from history (taskId: ${this.task.taskId})`)
 					// resumeTaskFromHistory() calls ask("resume_task") which posts state to webview
 					// So we don't need to call postStateToWebview() here
 					return
 				} catch (error) {
 					console.error(`[Controller.cancelTask] Failed to resume from history:`, error)
-					extensionLog.error(`[cancelTask] Failed to resume from history (taskId: ${this.task.taskId}):`, error)
 					// Fall through to keep current task
 				}
 			}
 
 			// If no historyItem OR resume failed, keep the current task instance with its in-memory messages
 			// This handles the case where user cancels before first message is saved
-			const msgCount = this.task?.messageStateHandler.getClineMessages().length || 0
-			console.log(`[Controller.cancelTask] No historyItem, keeping current task with ${msgCount} messages`)
-			extensionLog.info(
-				`[cancelTask] No historyItem, keeping current task with ${msgCount} messages (taskId: ${this.task?.taskId})`,
-			)
 
 			await this.postStateToWebview()
 		} finally {
@@ -1020,24 +983,12 @@ export class Controller {
 
 	async clearTask() {
 		if (this.task) {
-			const taskId = this.task.taskId
 			// Save current state to disk BEFORE clearing
 			// This ensures messages are persisted if user clicks "New Task" while task is running
 			try {
-				const msgCount = this.task.messageStateHandler.getClineMessages().length
-				const apiHistoryCount = this.task.messageStateHandler.getApiConversationHistory().length
-				console.log(
-					`[Controller.clearTask] Saving messages to disk before clearing (${msgCount} UI messages, ${apiHistoryCount} API messages)`,
-				)
-				extensionLog.info(
-					`[clearTask] Saving messages to disk before clearing (taskId: ${taskId}, ${msgCount} UI messages, ${apiHistoryCount} API messages)`,
-				)
 				await this.task.messageStateHandler.saveClineMessagesAndUpdateHistory()
-				console.log(`[Controller.clearTask] Successfully saved messages to disk`)
-				extensionLog.info(`[clearTask] Successfully saved messages to disk (taskId: ${taskId})`)
 			} catch (error) {
 				console.error(`[Controller.clearTask] Failed to save messages before clearing:`, error)
-				extensionLog.error(`[clearTask] Failed to save messages before clearing (taskId: ${taskId}):`, error)
 			}
 
 			// Clear task settings cache when task ends
@@ -1046,13 +997,9 @@ export class Controller {
 			// DON'T clear message queues here! We just saved them to disk above.
 			// Clearing them could trigger another auto-save that overwrites with [].
 			// Since we're setting this.task = undefined below anyway, no need to clear.
-			console.log(`[Controller.clearTask] Skipping in-memory clear - task will be garbage collected`)
-			extensionLog.info(`[clearTask] Skipping in-memory clear (taskId: ${taskId})`)
 		}
 		await this.task?.abortTask()
 		this.task = undefined // removes reference to it, so once promises end it will be garbage collected
-		console.log(`[Controller.clearTask] Task cleared successfully`)
-		extensionLog.info(`[clearTask] Task cleared successfully`)
 	}
 
 	// Caching mechanism to keep track of webview messages + API conversation history per provider instance
