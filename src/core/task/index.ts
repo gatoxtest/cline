@@ -862,9 +862,6 @@ export class Task {
 
 		// Update UI
 		await this.postStateToWebview()
-
-		// Log for debugging/telemetry
-		console.log(`[Task ${this.taskId}] ${hookName} hook cancelled (userInitiated: ${wasCancelled})`)
 	}
 
 	/**
@@ -1057,7 +1054,6 @@ export class Task {
 
 	public async resumeTaskFromHistory() {
 		try {
-			console.log(`[Task.resumeTaskFromHistory] Starting resume for taskId: ${this.taskId}`)
 			try {
 				await this.clineIgnoreController.initialize()
 			} catch (error) {
@@ -1069,9 +1065,7 @@ export class Task {
 			throw outerError
 		}
 
-		console.log(`[Task.resumeTaskFromHistory] Loading saved messages from disk for taskId: ${this.taskId}`)
 		const savedClineMessages = await getSavedClineMessages(this.taskId)
-		console.log(`[Task.resumeTaskFromHistory] Loaded ${savedClineMessages.length} UI messages from disk`)
 
 		// Remove any resume messages that may have been added before
 
@@ -1081,7 +1075,6 @@ export class Task {
 		)
 		if (lastRelevantMessageIndex !== -1) {
 			savedClineMessages.splice(lastRelevantMessageIndex + 1)
-			console.log(`[Task.resumeTaskFromHistory] Removed resume messages, now have ${savedClineMessages.length} messages`)
 		}
 
 		// since we don't use api_req_finished anymore, we need to check if the last api_req_started has a cost value, if it doesn't and no cancellation reason to present, then we remove it since it indicates an api request without any partial content streamed
@@ -1091,27 +1084,17 @@ export class Task {
 			const { cost, cancelReason }: ClineApiReqInfo = JSON.parse(lastApiReqStarted.text || "{}")
 			if (cost === undefined && cancelReason === undefined) {
 				savedClineMessages.splice(lastApiReqStartedIndex, 1)
-				console.log(
-					`[Task.resumeTaskFromHistory] Removed empty api_req_started, now have ${savedClineMessages.length} messages`,
-				)
 			}
 		}
 
-		console.log(`[Task.resumeTaskFromHistory] Overwriting clineMessages with ${savedClineMessages.length} messages`)
 		await this.messageStateHandler.overwriteClineMessages(savedClineMessages)
-		console.log(`[Task.resumeTaskFromHistory] Setting clineMessages again (double set for safety)`)
 		this.messageStateHandler.setClineMessages(await getSavedClineMessages(this.taskId))
-		const finalUiCount = this.messageStateHandler.getClineMessages().length
-		console.log(`[Task.resumeTaskFromHistory] Final UI message count in memory: ${finalUiCount}`)
 
 		// Now present the cline messages to the user and ask if they want to resume (NOTE: we ran into a bug before where the apiconversationhistory wouldn't be initialized when opening a old task, and it was because we were waiting for resume)
 		// This is important in case the user deletes messages without resuming the task first
-		console.log(`[Task.resumeTaskFromHistory] Loading API conversation history from disk`)
 		const savedApiConversationHistory = await getSavedApiConversationHistory(this.taskId)
-		console.log(`[Task.resumeTaskFromHistory] Loaded ${savedApiConversationHistory.length} API messages from disk`)
 
 		this.messageStateHandler.setApiConversationHistory(savedApiConversationHistory)
-		console.log(`[Task.resumeTaskFromHistory] Set API conversation history in memory`)
 
 		// load the context history state
 		await ensureTaskDirectoryExists(this.taskId)
@@ -1504,9 +1487,8 @@ export class Task {
 					// Present the resume ask - this will show the resume button in the UI
 					// We don't await this because we want to set the abort flag immediately
 					// The ask will be waiting when the user decides to resume
-					this.ask(askType).catch((error) => {
-						// If ask fails (e.g., task was cleared), that's okay - just log it
-						console.log("[TaskCancel] Resume ask failed (task may have been cleared):", error)
+					this.ask(askType).catch(() => {
+						// If ask fails (e.g., task was cleared), that's okay - ignore it
 					})
 				} catch (error) {
 					// TaskCancel hook failed - non-fatal, just log
@@ -2447,7 +2429,6 @@ export class Task {
 					// lastMessage.ts = Date.now() DO NOT update ts since it is used as a key for virtuoso list
 					lastMessage.partial = false
 					// instead of streaming partialMessage events, we do a save and post like normal to persist to disk
-					console.log("updating partial message", lastMessage)
 					// await this.saveClineMessagesAndUpdateHistory()
 				}
 				// update api_req_started to have cancelled and cost, so that we can display the cost of the partial stream
