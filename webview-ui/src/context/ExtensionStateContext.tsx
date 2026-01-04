@@ -463,7 +463,9 @@ export const ExtensionStateContextProvider: React.FC<{
 			onError: (error) => {
 				console.error("Error in MCP servers subscription:", error)
 			},
-			onComplete: () => {},
+			onComplete: () => {
+				console.log("MCP servers subscription completed")
+			},
 		})
 
 		// Set up settings button clicked subscription
@@ -475,7 +477,9 @@ export const ExtensionStateContextProvider: React.FC<{
 			onError: (error) => {
 				console.error("Error in settings button clicked subscription:", error)
 			},
-			onComplete: () => {},
+			onComplete: () => {
+				console.log("Settings button clicked subscription completed")
+			},
 		})
 
 		// Subscribe to partial message events
@@ -506,18 +510,23 @@ export const ExtensionStateContextProvider: React.FC<{
 			onError: (error) => {
 				console.error("Error in partialMessage subscription:", error)
 			},
-			onComplete: () => {},
+			onComplete: () => {
+				console.log("[DEBUG] partialMessage subscription completed")
+			},
 		})
 
 		// Subscribe to MCP marketplace catalog updates
 		mcpMarketplaceUnsubscribeRef.current = McpServiceClient.subscribeToMcpMarketplaceCatalog(EmptyRequest.create({}), {
 			onResponse: (catalog) => {
+				console.log("[DEBUG] Received MCP marketplace catalog update from gRPC stream")
 				setMcpMarketplaceCatalog(catalog)
 			},
 			onError: (error) => {
 				console.error("Error in MCP marketplace catalog subscription:", error)
 			},
-			onComplete: () => {},
+			onComplete: () => {
+				console.log("MCP marketplace catalog subscription completed")
+			},
 		})
 
 		// Subscribe to OpenRouter models updates
@@ -532,7 +541,9 @@ export const ExtensionStateContextProvider: React.FC<{
 			onError: (error) => {
 				console.error("Error in OpenRouter models subscription:", error)
 			},
-			onComplete: () => {},
+			onComplete: () => {
+				console.log("OpenRouter models subscription completed")
+			},
 		})
 
 		// Subscribe to LiteLLM models updates
@@ -544,12 +555,16 @@ export const ExtensionStateContextProvider: React.FC<{
 			onError: (error) => {
 				console.error("Error in LiteLLM models subscription:", error)
 			},
-			onComplete: () => {},
+			onComplete: () => {
+				console.log("LiteLLM models subscription completed")
+			},
 		})
 
 		// Initialize webview using gRPC
 		UiServiceClient.initializeWebview(EmptyRequest.create({}))
-			.then(() => {})
+			.then(() => {
+				console.log("[DEBUG] Webview initialization completed via gRPC")
+			})
 			.catch((error) => {
 				console.error("Failed to initialize webview via gRPC:", error)
 			})
@@ -557,13 +572,16 @@ export const ExtensionStateContextProvider: React.FC<{
 		// Set up account button clicked subscription
 		accountButtonClickedSubscriptionRef.current = UiServiceClient.subscribeToAccountButtonClicked(EmptyRequest.create(), {
 			onResponse: () => {
+				console.log("[DEBUG] Received account button clicked event from gRPC stream")
 				// When account button is clicked, navigate to account view
 				navigateToAccount()
 			},
 			onError: (error) => {
 				console.error("Error in account button clicked subscription:", error)
 			},
-			onComplete: () => {},
+			onComplete: () => {
+				console.log("Account button clicked subscription completed")
+			},
 		})
 
 		// Fetch available terminal profiles on launch
