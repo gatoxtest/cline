@@ -61,6 +61,22 @@ export function useMessageHandlers(messages: ClineMessage[], chatState: ChatStat
 				}
 
 				if (messages.length === 0) {
+					// Clear input BEFORE the async call to avoid race condition
+					// The newTask() call triggers a state update from the backend that can
+					// cause a React re-render before newTask() returns, which would leave
+					// the input with stale data if we clear it after the await.
+					setInputValue("")
+					setActiveQuote(null)
+					setSendingDisabled(true)
+					setSelectedImages([])
+					setSelectedFiles([])
+					setEnableButtons(false)
+
+					// Reset auto-scroll
+					if ("disableAutoScrollRef" in chatState) {
+						;(chatState as any).disableAutoScrollRef.current = false
+					}
+
 					await TaskServiceClient.newTask(
 						NewTaskRequest.create({
 							text: messageToSend,
@@ -68,7 +84,8 @@ export function useMessageHandlers(messages: ClineMessage[], chatState: ChatStat
 							files,
 						}),
 					)
-					messageSent = true
+					// Input already cleared above, no need to set messageSent
+					return
 				} else if (clineAsk) {
 					// For resume_task and resume_completed_task, use yesButtonClicked to match Resume button behavior
 					// This ensures Enter key and Resume button work identically
