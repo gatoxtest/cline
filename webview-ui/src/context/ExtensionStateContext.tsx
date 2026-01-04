@@ -320,32 +320,8 @@ export const ExtensionStateContextProvider: React.FC<{
 					try {
 						const stateData = JSON.parse(response.stateJson) as ExtensionState
 						setState((prevState) => {
-							// DEBUG: Log state update details
-							const incomingMsgCount = stateData.clineMessages?.length ?? 0
-							const prevMsgCount = prevState.clineMessages?.length ?? 0
 							const incomingTaskId = stateData.currentTaskItem?.id
 							const prevTaskId = prevState.currentTaskItem?.id
-							const taskIdMatch = incomingTaskId === prevTaskId
-							const incomingMode = stateData.mode
-							const prevMode = prevState.mode
-
-							console.log("[CANCEL_FLOW] ============= STATE UPDATE RECEIVED =============")
-							console.log("[CANCEL_FLOW] [STATE_UPDATE] Mode change:", prevMode, "->", incomingMode)
-							console.log(
-								"[CANCEL_FLOW] [STATE_UPDATE] Task IDs:",
-								"incoming:",
-								incomingTaskId ?? "undefined",
-								"prev:",
-								prevTaskId ?? "undefined",
-								"match:",
-								taskIdMatch,
-							)
-							console.log(
-								"[CANCEL_FLOW] [STATE_UPDATE] Message counts - incoming:",
-								incomingMsgCount,
-								"prev:",
-								prevMsgCount,
-							)
 
 							// Versioning logic for autoApprovalSettings
 							const incomingVersion = stateData.autoApprovalSettings?.version ?? 1
@@ -371,36 +347,11 @@ export const ExtensionStateContextProvider: React.FC<{
 							const condition3 = !sameTaskId && incomingCount === 0 && prevCount > 0
 							const shouldPreservePrev = condition1 || condition2 || condition3
 
-							console.log("[CANCEL_FLOW] [STATE_UPDATE] Preservation check:", {
-								incomingTaskId,
-								prevTaskId,
-								sameTaskId,
-								bothTasksUndefined,
-								incomingTaskUndefined,
-								prevTaskExists,
-								prevCount,
-								incomingCount,
-								condition1_sameTaskMorePrev: condition1,
-								condition2_cancelTransition: condition2,
-								condition3_taskSwitchEmpty: condition3,
-								shouldPreservePrev,
-							})
-
 							if (shouldPreservePrev) {
 								stateData.clineMessages = prevState.clineMessages
 								// NOTE: We do NOT preserve currentTaskItem here to allow cancel to work
 								// When user cancels, backend sends currentTaskItem: undefined intentionally
 								// Preserving it would make cancel appear stuck
-								const reason = condition1
-									? "condition1: same task, more prev messages (mode switch)"
-									: condition2
-										? "condition2: cancel transition (incoming undefined, prev exists)"
-										: "condition3: task switch with empty incoming"
-								console.log(`[CANCEL_FLOW] [STATE_UPDATE] ✓ PRESERVING prev messages (${prevCount}) - ${reason}`)
-							} else {
-								console.log(
-									`[CANCEL_FLOW] [STATE_UPDATE] ✗ NOT preserving, using incoming messages (${incomingCount})`,
-								)
 							}
 
 							const newState = {
@@ -409,9 +360,6 @@ export const ExtensionStateContextProvider: React.FC<{
 									? stateData.autoApprovalSettings
 									: prevState.autoApprovalSettings,
 							}
-
-							console.log("[STATE_UPDATE] Final message count:", newState.clineMessages?.length ?? 0)
-							console.log("[STATE_UPDATE] ========================================")
 
 							// Update welcome screen state based on API configuration if welcome view not in progress
 							if (!newState.welcomeViewCompleted && !showWelcome) {
@@ -428,17 +376,13 @@ export const ExtensionStateContextProvider: React.FC<{
 						})
 					} catch (error) {
 						console.error("Error parsing state JSON:", error)
-						console.log("[DEBUG] ERR getting state", error)
 					}
 				}
-				console.log('[DEBUG] ended "got subscribed state"')
 			},
 			onError: (error) => {
 				console.error("Error in state subscription:", error)
 			},
-			onComplete: () => {
-				console.log("State subscription completed")
-			},
+			onComplete: () => {},
 		})
 
 		// Subscribe to MCP button clicked events with webview type
@@ -446,15 +390,12 @@ export const ExtensionStateContextProvider: React.FC<{
 			{},
 			{
 				onResponse: () => {
-					console.log("[DEBUG] Received mcpButtonClicked event from gRPC stream")
 					navigateToMcp()
 				},
 				onError: (error) => {
 					console.error("Error in mcpButtonClicked subscription:", error)
 				},
-				onComplete: () => {
-					console.log("mcpButtonClicked subscription completed")
-				},
+				onComplete: () => {},
 			},
 		)
 
@@ -464,15 +405,12 @@ export const ExtensionStateContextProvider: React.FC<{
 			{
 				onResponse: () => {
 					// When history button is clicked, navigate to history view
-					console.log("[DEBUG] Received history button clicked event from gRPC stream")
 					navigateToHistory()
 				},
 				onError: (error) => {
 					console.error("Error in history button clicked subscription:", error)
 				},
-				onComplete: () => {
-					console.log("History button clicked subscription completed")
-				},
+				onComplete: () => {},
 			},
 		)
 
@@ -482,7 +420,6 @@ export const ExtensionStateContextProvider: React.FC<{
 			{
 				onResponse: () => {
 					// When chat button is clicked, navigate to chat
-					console.log("[DEBUG] Received chat button clicked event from gRPC stream")
 					navigateToChat()
 				},
 				onError: (error) => {
@@ -495,7 +432,6 @@ export const ExtensionStateContextProvider: React.FC<{
 		// Subscribe to didBecomeVisible events
 		didBecomeVisibleUnsubscribeRef.current = UiServiceClient.subscribeToDidBecomeVisible(EmptyRequest.create({}), {
 			onResponse: () => {
-				console.log("[DEBUG] Received didBecomeVisible event from gRPC stream")
 				window.dispatchEvent(new CustomEvent("focusChatInput"))
 			},
 			onError: (error) => {
@@ -507,7 +443,6 @@ export const ExtensionStateContextProvider: React.FC<{
 		// Subscribe to MCP servers updates
 		mcpServersSubscriptionRef.current = McpServiceClient.subscribeToMcpServers(EmptyRequest.create(), {
 			onResponse: (response) => {
-				console.log("[DEBUG] Received MCP servers update from gRPC stream")
 				if (response.mcpServers) {
 					setMcpServers(convertProtoMcpServersToMcpServers(response.mcpServers))
 				}
@@ -515,9 +450,7 @@ export const ExtensionStateContextProvider: React.FC<{
 			onError: (error) => {
 				console.error("Error in MCP servers subscription:", error)
 			},
-			onComplete: () => {
-				console.log("MCP servers subscription completed")
-			},
+			onComplete: () => {},
 		})
 
 		// Set up settings button clicked subscription
@@ -529,9 +462,7 @@ export const ExtensionStateContextProvider: React.FC<{
 			onError: (error) => {
 				console.error("Error in settings button clicked subscription:", error)
 			},
-			onComplete: () => {
-				console.log("Settings button clicked subscription completed")
-			},
+			onComplete: () => {},
 		})
 
 		// Subscribe to partial message events
@@ -562,23 +493,18 @@ export const ExtensionStateContextProvider: React.FC<{
 			onError: (error) => {
 				console.error("Error in partialMessage subscription:", error)
 			},
-			onComplete: () => {
-				console.log("[DEBUG] partialMessage subscription completed")
-			},
+			onComplete: () => {},
 		})
 
 		// Subscribe to MCP marketplace catalog updates
 		mcpMarketplaceUnsubscribeRef.current = McpServiceClient.subscribeToMcpMarketplaceCatalog(EmptyRequest.create({}), {
 			onResponse: (catalog) => {
-				console.log("[DEBUG] Received MCP marketplace catalog update from gRPC stream")
 				setMcpMarketplaceCatalog(catalog)
 			},
 			onError: (error) => {
 				console.error("Error in MCP marketplace catalog subscription:", error)
 			},
-			onComplete: () => {
-				console.log("MCP marketplace catalog subscription completed")
-			},
+			onComplete: () => {},
 		})
 
 		// Subscribe to OpenRouter models updates
@@ -593,9 +519,7 @@ export const ExtensionStateContextProvider: React.FC<{
 			onError: (error) => {
 				console.error("Error in OpenRouter models subscription:", error)
 			},
-			onComplete: () => {
-				console.log("OpenRouter models subscription completed")
-			},
+			onComplete: () => {},
 		})
 
 		// Subscribe to LiteLLM models updates
@@ -607,16 +531,12 @@ export const ExtensionStateContextProvider: React.FC<{
 			onError: (error) => {
 				console.error("Error in LiteLLM models subscription:", error)
 			},
-			onComplete: () => {
-				console.log("LiteLLM models subscription completed")
-			},
+			onComplete: () => {},
 		})
 
 		// Initialize webview using gRPC
 		UiServiceClient.initializeWebview(EmptyRequest.create({}))
-			.then(() => {
-				console.log("[DEBUG] Webview initialization completed via gRPC")
-			})
+			.then(() => {})
 			.catch((error) => {
 				console.error("Failed to initialize webview via gRPC:", error)
 			})
@@ -625,15 +545,12 @@ export const ExtensionStateContextProvider: React.FC<{
 		accountButtonClickedSubscriptionRef.current = UiServiceClient.subscribeToAccountButtonClicked(EmptyRequest.create(), {
 			onResponse: () => {
 				// When account button is clicked, navigate to account view
-				console.log("[DEBUG] Received account button clicked event from gRPC stream")
 				navigateToAccount()
 			},
 			onError: (error) => {
 				console.error("Error in account button clicked subscription:", error)
 			},
-			onComplete: () => {
-				console.log("Account button clicked subscription completed")
-			},
+			onComplete: () => {},
 		})
 
 		// Fetch available terminal profiles on launch

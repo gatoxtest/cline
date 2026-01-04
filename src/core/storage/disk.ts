@@ -188,11 +188,9 @@ export async function getSavedClineMessages(taskId: string): Promise<ClineMessag
 
 export async function saveClineMessages(taskId: string, uiMessages: ClineMessage[]) {
 	try {
-		console.log(`[disk.saveClineMessages] Saving ${uiMessages.length} messages for taskId: ${taskId}`)
 		const taskDir = await ensureTaskDirectoryExists(taskId)
 		const filePath = path.join(taskDir, GlobalFileNames.uiMessages)
 		await atomicWriteFile(filePath, JSON.stringify(uiMessages))
-		console.log(`[disk.saveClineMessages] Successfully saved to: ${filePath}`)
 	} catch (error) {
 		console.error("Failed to save ui messages:", error)
 	}
