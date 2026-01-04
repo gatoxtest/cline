@@ -171,9 +171,7 @@ export async function saveApiConversationHistory(taskId: string, apiConversation
 export async function getSavedClineMessages(taskId: string): Promise<ClineMessage[]> {
 	const filePath = path.join(await ensureTaskDirectoryExists(taskId), GlobalFileNames.uiMessages)
 	if (await fileExistsAtPath(filePath)) {
-		const content = await fs.readFile(filePath, "utf8")
-		const messages = JSON.parse(content)
-		return messages
+		return JSON.parse(await fs.readFile(filePath, "utf8"))
 	} else {
 		// check old location
 		const oldPath = path.join(await ensureTaskDirectoryExists(taskId), "claude_messages.json")
