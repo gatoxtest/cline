@@ -343,9 +343,12 @@ export const ExtensionStateContextProvider: React.FC<{
 							// Evaluate each condition separately for detailed logging
 							// Condition 1: Don't preserve if incoming is 0 (intentional clear, not transient state)
 							const condition1 = sameTaskId && !bothTasksUndefined && prevCount > incomingCount && incomingCount > 0
-							const condition2 = incomingTaskUndefined && prevTaskExists && prevCount > 0
+							// Condition 2 REMOVED: Was causing "double click" bug on New Task button.
+							// The current cancelTask() implementation calls resumeTaskFromHistory() directly
+							// instead of initTask(), so there's no transient empty state to protect against.
+							// const condition2 = incomingTaskUndefined && prevTaskExists && prevCount > 0
 							const condition3 = !sameTaskId && incomingCount === 0 && prevCount > 0
-							const shouldPreservePrev = condition1 || condition2 || condition3
+							const shouldPreservePrev = condition1 || condition3
 
 							if (shouldPreservePrev) {
 								stateData.clineMessages = prevState.clineMessages
