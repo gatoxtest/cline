@@ -3,6 +3,7 @@ dist
 dist-standalone
 node_modules
 tmp
+/pkg/
 .vscode-test/
 *.vsix
 
@@ -29,6 +30,8 @@ coverage-unit
 
 *evals.env
 .env
+.secrets
+.github/act/.secrets
 
 .worktrees
 
