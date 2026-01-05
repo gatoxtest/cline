@@ -2,8 +2,6 @@
 
 ## 3.46.2
 
-### Patch Changes
-
 - c0241f4: Exclude files without extensions (and dotfiles) from getDiffSet results if they are binary
 - 0d04205: fix: preserve file endings and trailing newlines across all edit tools
 - c3f5234: Fix Cerebras rate limiting by using conservative max_tokens (16K) instead of model maximum.
