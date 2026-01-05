@@ -1,5 +1,6 @@
 import { StringRequest } from "@shared/proto/cline/common"
 import { PlanActMode, TogglePlanActModeRequest } from "@shared/proto/cline/state"
+import { SquareArrowOutUpRightIcon } from "lucide-react"
 import type { ComponentProps } from "react"
 import React, { memo, useEffect, useRef } from "react"
 import { useRemark } from "react-remark"
@@ -11,6 +12,7 @@ import { CODE_BLOCK_BG_COLOR } from "@/components/common/CodeBlock"
 import MermaidBlock from "@/components/common/MermaidBlock"
 import { useExtensionState } from "@/context/ExtensionStateContext"
 import { FileServiceClient, StateServiceClient } from "@/services/grpc-client"
+import { Button } from "../ui/button"
 import { WithCopyButton } from "./CopyButton"
 
 // Styled component for Act Mode text with more specific styling
@@ -44,6 +46,7 @@ const ActModeHighlight: React.FC = () => {
 interface MarkdownBlockProps {
 	markdown?: string
 	compact?: boolean
+	showCursor?: boolean
 }
 
 /**
@@ -206,7 +209,7 @@ const remarkPreventBoldFilenames = () => {
 	}
 }
 
-const StyledMarkdown = styled.div<{ compact?: boolean }>`
+const StyledMarkdown = styled.div<{ compact?: boolean; $showCursor?: boolean }>`
 	pre {
 		background-color: ${CODE_BLOCK_BG_COLOR};
 		border-radius: 3px;
@@ -304,6 +307,21 @@ const StyledMarkdown = styled.div<{ compact?: boolean }>`
 		margin: 4px 0; /* or 0 if you want them very tight */
 	}
 
+	/* Blinking cursor at end of content */
+	${(props) =>
+		props.$showCursor &&
+		`
+		& > :last-child::after {
+			content: '';
+			display: inline-block;
+			width: 2px;
+			height: 1em;
+			background-color: currentColor;
+			margin-left: 2px;
+			vertical-align: text-bottom;
+			animation: var(--animate-cursor-blink);
+		}
+	`}
 `
 
 const PreWithCopyButton = ({ children, ...preProps }: React.HTMLAttributes<HTMLPreElement>) => {
@@ -364,7 +382,7 @@ const remarkFilePathDetection = () => {
 	}
 }
 
-const MarkdownBlock = memo(({ markdown, compact }: MarkdownBlockProps) => {
+const MarkdownBlock = memo(({ markdown, compact, showCursor }: MarkdownBlockProps) => {
 	const [reactContent, setMarkdown] = useRemark({
 		remarkPlugins: [
 			remarkPreventBoldFilenames,
@@ -413,15 +431,16 @@ const MarkdownBlock = memo(({ markdown, compact }: MarkdownBlockProps) => {
 						const filePath = typeof props.children === "string" ? props.children : String(props.children || "")
 
 						return (
-							<>
+							<Button
+								className="p-0 ml-0.5 mt-0.5 leading-none align-middle transition-opacity relative top-px text-(--vscode-textPreformat-foreground) translate-y-[-2px] gap-0.5"
+								onClick={() => FileServiceClient.openFileRelativePath({ value: filePath })}
+								size="icon"
+								title={`Open ${filePath} in editor`}
+								type="button"
+								variant="icon">
 								<code {...props} />
-								<button
-									className="codicon codicon-link-external bg-transparent border-0 appearance-none p-0 ml-0.5 leading-none align-middle opacity-70 hover:opacity-100 transition-opacity text-[1em] relative top-px text-(--vscode-textPreformat-foreground) translate-y-[-2px]"
-									onClick={() => FileServiceClient.openFileRelativePath({ value: filePath })}
-									title={`Open ${filePath} in editor`}
-									type="button"
-								/>
-							</>
+								<SquareArrowOutUpRightIcon />
+							</Button>
 						)
 					}
 
@@ -461,7 +480,7 @@ const MarkdownBlock = memo(({ markdown, compact }: MarkdownBlockProps) => {
 
 	return (
 		<div>
-			<StyledMarkdown className="ph-no-capture" compact={compact}>
+			<StyledMarkdown $showCursor={showCursor} className="ph-no-capture" compact={compact}>
 				{reactContent}
 			</StyledMarkdown>
 		</div>
