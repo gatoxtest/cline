@@ -237,6 +237,34 @@
 							}
 						]
 					},
+					"provider-config/gcp-vertex-ai",
+					"provider-config/litellm-and-cline-using-codestral",
+					"provider-config/vscode-language-model-api",
+					"provider-config/xai-grok",
+					"provider-config/mistral-ai",
+					"provider-config/deepseek",
+					"provider-config/groq",
+					"provider-config/cerebras",
+					"provider-config/doubao",
+					"provider-config/fireworks",
+					"provider-config/zai",
+					"provider-config/ollama",
+					"provider-config/openai",
+					"provider-config/openai-compatible",
+					"provider-config/openrouter",
+					"provider-config/sap-aicore",
+					"provider-config/vercel-ai-gateway",
+					"provider-config/truefoundry",
+					"provider-config/requesty",
+					"provider-config/baseten"
+				]
+			},
+			{
+				"group": "Running Models Locally",
+				"pages": [
+					"running-models-locally/read-me-first",
+					"running-models-locally/lm-studio",
+					"running-models-locally/ollama"
 					{
 						"group": "MCP Integration",
 						"pages": [
