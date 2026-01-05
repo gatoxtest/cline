@@ -1,11 +1,24 @@
 # Changelog
 
+## 3.46.2
+
+- c0241f4: Exclude files without extensions (and dotfiles) from getDiffSet results if they are binary
+- 0d04205: fix: preserve file endings and trailing newlines across all edit tools
+- c3f5234: Fix Cerebras rate limiting by using conservative max_tokens (16K) instead of model maximum.
+- e87a765: Fixed Auto Compact not triggering when using Claude Code provider. Short model aliases like "sonnet" and "opus" are now correctly recognized as Claude 4+ models.
+- 99c8571: Fix Workspace and Favorites history filters to work independently instead of being mutually exclusive
+- 46ab08c: Fixed connection failures with remote MCP servers that return 404 instead of 405 for SSE stream checks. This was causing "Failed to open SSE stream: Not Found" errors after the v3.46.0 SDK upgrade.
+- 6d1bfc3: feat(prompts): modify prompts for parallel tool usage in claude and gemini 3 models
+- 0fd30e0: Stop automatically opening Cline sidebar on extension update - only show a notification
+- fdc96d0: add supportsReasoning property to Baseten models
+- ac01e69: fix regression that broke JSON parsing for SAP AI Core provider in native API mode for claude models
+- d122683: Fix Baseten model selector issue in model picker modal mode
+
 ## [3.46.1]
 
 ### Fixed
 
 - Remove GLM 4.6 from free models
-
 
 ## [3.46.0]
 
